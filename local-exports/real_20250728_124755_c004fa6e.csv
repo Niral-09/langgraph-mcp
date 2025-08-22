@@ -1,0 +1,4 @@
+﻿name,description,brand,model,sku,price,currency,price_text,category,subcategory,availability,stock_quantity,source_url,extraction_timestamp,confidence_score,color,material,size,weight,features,tags,image_urls,video_urls
+"
+            
+          ",Product from https://www.mijnijzerwaren.nl/,Unknown,Model-005,REAL-65D94FA9,11.39,EUR,"€ 11,39",Hardware,Tools,Available,1,https://www.mijnijzerwaren.nl/39403-zwenkwiel-406-75mmrem-pl58x58-kl-60kg-8717219487554.html?queryID=1d64d2a193a9bd5ad9f835bb781a8b39&objectID=39403,2025-07-28T12:47:55.339593,0.85,N/A,N/A,N/A,N/A,Real product,scraped; real,http://www.mijnijzerwaren.nl/60894-home_default/zwenkwiel-406-75mmrem-pl58x58-kl-60kg.jpg,

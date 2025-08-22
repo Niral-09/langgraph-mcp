@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCP Scraper Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .status-badge {
+            font-size: 0.8em;
+        }
+        .metrics-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .job-card {
+            transition: transform 0.2s;
+        }
+        .job-card:hover {
+            transform: translateY(-2px);
+        }
+        .real-time-indicator {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-primary">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">
+                <i class="fas fa-spider"></i> MCP Scraper Dashboard
+            </span>
+            <span class="badge bg-success real-time-indicator" id="connectionStatus">
+                <i class="fas fa-circle"></i> Connected
+            </span>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <!-- Metrics Row -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card metrics-card">
+                    <div class="card-body text-center">
+                        <i class="fas fa-tasks fa-2x mb-2"></i>
+                        <h4 id="totalJobs">0</h4>
+                        <p class="mb-0">Total Jobs</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body text-center">
+                        <i class="fas fa-check-circle fa-2x mb-2"></i>
+                        <h4 id="successfulJobs">0</h4>
+                        <p class="mb-0">Successful</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-danger text-white">
+                    <div class="card-body text-center">
+                        <i class="fas fa-times-circle fa-2x mb-2"></i>
+                        <h4 id="failedJobs">0</h4>
+                        <p class="mb-0">Failed</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body text-center">
+                        <i class="fas fa-shopping-cart fa-2x mb-2"></i>
+                        <h4 id="totalProducts">0</h4>
+                        <p class="mb-0">Products Extracted</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Row -->
+        <div class="row">
+            <!-- Submit Job Form -->
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-plus"></i> Submit New Job</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="scrapeForm">
+                            <div class="mb-3">
+                                <label for="url" class="form-label">E-commerce URL</label>
+                                <input type="url" class="form-control" id="url" required 
+                                       placeholder="https://example-shop.nl/products">
+                            </div>
+                            <div class="mb-3">
+                                <label for="exportFormat" class="form-label">Export Format</label>
+                                <select class="form-select" id="exportFormat">
+                                    <option value="csv">CSV</option>
+                                    <option value="excel">Excel</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="maxProducts" class="form-label">Max Products</label>
+                                <input type="number" class="form-control" id="maxProducts" 
+                                       value="100" min="1" max="1000">
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-play"></i> Start Scraping
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- System Metrics -->
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h5><i class="fas fa-chart-line"></i> System Metrics</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-4">
+                                <small class="text-muted">CPU</small>
+                                <div class="h6" id="cpuUsage">0%</div>
+                            </div>
+                            <div class="col-4">
+                                <small class="text-muted">Memory</small>
+                                <div class="h6" id="memoryUsage">0%</div>
+                            </div>
+                            <div class="col-4">
+                                <small class="text-muted">Disk</small>
+                                <div class="h6" id="diskUsage">0%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Jobs List -->
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5><i class="fas fa-list"></i> Recent Jobs</h5>
+                        <div>
+                            <select class="form-select form-select-sm" id="statusFilter">
+                                <option value="">All Status</option>
+                                <option value="pending">Pending</option>
+                                <option value="running">Running</option>
+                                <option value="completed">Completed</option>
+                                <option value="failed">Failed</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="jobsList">
+                            <div class="text-center text-muted">
+                                <i class="fas fa-spinner fa-spin"></i> Loading jobs...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Job Details Modal -->
+    <div class="modal fade" id="jobModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Job Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="jobModalBody">
+                    <!-- Job details will be loaded here -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" id="downloadBtn" style="display: none;">
+                        <i class="fas fa-download"></i> Download Export
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        class Dashboard {
+            constructor() {
+                this.ws = null;
+                this.currentJobId = null;
+                this.init();
+            }
+
+            init() {
+                this.connectWebSocket();
+                this.setupEventListeners();
+                this.loadInitialData();
+            }
+
+            connectWebSocket() {
+                const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                this.ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+                
+                this.ws.onopen = () => {
+                    document.getElementById('connectionStatus').innerHTML = 
+                        '<i class="fas fa-circle"></i> Connected';
+                    document.getElementById('connectionStatus').className = 'badge bg-success real-time-indicator';
+                };
+                
+                this.ws.onclose = () => {
+                    document.getElementById('connectionStatus').innerHTML = 
+                        '<i class="fas fa-circle"></i> Disconnected';
+                    document.getElementById('connectionStatus').className = 'badge bg-danger';
+                    
+                    // Reconnect after 5 seconds
+                    setTimeout(() => this.connectWebSocket(), 5000);
+                };
+                
+                this.ws.onmessage = (event) => {
+                    const message = JSON.parse(event.data);
+                    this.handleWebSocketMessage(message);
+                };
+            }
+
+            handleWebSocketMessage(message) {
+                switch (message.type) {
+                    case 'jobs_update':
+                        this.updateJobsList(message.data);
+                        break;
+                    case 'metrics_update':
+                        this.updateMetrics(message.data);
+                        break;
+                    case 'job_submitted':
+                        this.showNotification('Job submitted successfully!', 'success');
+                        this.loadJobs();
+                        break;
+                }
+            }
+
+            setupEventListeners() {
+                // Submit form
+                document.getElementById('scrapeForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.submitJob();
+                });
+
+                // Status filter
+                document.getElementById('statusFilter').addEventListener('change', () => {
+                    this.loadJobs();
+                });
+            }
+
+            async loadInitialData() {
+                await Promise.all([
+                    this.loadJobs(),
+                    this.loadMetrics()
+                ]);
+            }
+
+            async submitJob() {
+                const url = document.getElementById('url').value;
+                const exportFormat = document.getElementById('exportFormat').value;
+                const maxProducts = parseInt(document.getElementById('maxProducts').value);
+
+                try {
+                    const response = await fetch('/api/scrape', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ url, export_format: exportFormat, max_products: maxProducts })
+                    });
+
+                    if (response.ok) {
+                        document.getElementById('scrapeForm').reset();
+                        this.showNotification('Job submitted successfully!', 'success');
+                    } else {
+                        const error = await response.json();
+                        this.showNotification(error.error || 'Failed to submit job', 'danger');
+                    }
+                } catch (error) {
+                    this.showNotification('Network error: ' + error.message, 'danger');
+                }
+            }
+
+            async loadJobs() {
+                const statusFilter = document.getElementById('statusFilter').value;
+                const url = statusFilter ? `/api/jobs?status=${statusFilter}` : '/api/jobs';
+                
+                try {
+                    const response = await fetch(url);
+                    const data = await response.json();
+                    this.updateJobsList(data);
+                } catch (error) {
+                    console.error('Failed to load jobs:', error);
+                }
+            }
+
+            async loadMetrics() {
+                try {
+                    const response = await fetch('/api/metrics');
+                    const data = await response.json();
+                    this.updateMetrics(data);
+                } catch (error) {
+                    console.error('Failed to load metrics:', error);
+                }
+            }
+
+            updateJobsList(data) {
+                const jobsList = document.getElementById('jobsList');
+                const jobs = data.jobs || [];
+
+                if (jobs.length === 0) {
+                    jobsList.innerHTML = '<div class="text-center text-muted">No jobs found</div>';
+                    return;
+                }
+
+                jobsList.innerHTML = jobs.map(job => `
+                    <div class="job-card card mb-2" onclick="dashboard.showJobDetails('${job.job_id}')">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="card-title mb-1">${job.job_id.substring(0, 8)}...</h6>
+                                    <p class="card-text small text-muted mb-1">${job.url}</p>
+                                    <small class="text-muted">${new Date(job.created_at).toLocaleString()}</small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge status-badge ${this.getStatusBadgeClass(job.status)}">${job.status}</span>
+                                    <div class="small text-muted mt-1">${job.products_found || 0} products</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            updateMetrics(data) {
+                const metrics = data.metrics || {};
+                
+                // Job metrics
+                if (metrics.jobs) {
+                    document.getElementById('totalJobs').textContent = metrics.jobs.total_jobs || 0;
+                    document.getElementById('successfulJobs').textContent = metrics.jobs.successful_jobs || 0;
+                    document.getElementById('failedJobs').textContent = metrics.jobs.failed_jobs || 0;
+                    document.getElementById('totalProducts').textContent = metrics.jobs.total_products_extracted || 0;
+                }
+
+                // System metrics
+                if (metrics.system) {
+                    document.getElementById('cpuUsage').textContent = (metrics.system.cpu_percent || 0).toFixed(1) + '%';
+                    document.getElementById('memoryUsage').textContent = (metrics.system.memory_percent || 0).toFixed(1) + '%';
+                    document.getElementById('diskUsage').textContent = (metrics.system.disk_percent || 0).toFixed(1) + '%';
+                }
+            }
+
+            async showJobDetails(jobId) {
+                this.currentJobId = jobId;
+                
+                try {
+                    const response = await fetch(`/api/jobs/${jobId}`);
+                    const job = await response.json();
+                    
+                    document.getElementById('jobModalBody').innerHTML = `
+                        <div class="row">
+                            <div class="col-md-6">
+                                <strong>Job ID:</strong> ${job.job_id}<br>
+                                <strong>URL:</strong> <a href="${job.url}" target="_blank">${job.url}</a><br>
+                                <strong>Status:</strong> <span class="badge ${this.getStatusBadgeClass(job.status)}">${job.status}</span><br>
+                                <strong>Created:</strong> ${new Date(job.created_at).toLocaleString()}<br>
+                                ${job.started_at ? `<strong>Started:</strong> ${new Date(job.started_at).toLocaleString()}<br>` : ''}
+                                ${job.completed_at ? `<strong>Completed:</strong> ${new Date(job.completed_at).toLocaleString()}<br>` : ''}
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Products Found:</strong> ${job.products_found || 0}<br>
+                                <strong>Products Extracted:</strong> ${job.products_extracted || 0}<br>
+                                <strong>Export Files:</strong> ${job.export_files ? job.export_files.length : 0}<br>
+                                ${job.error_message ? `<strong>Error:</strong> <span class="text-danger">${job.error_message}</span>` : ''}
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Show download button if job is completed
+                    const downloadBtn = document.getElementById('downloadBtn');
+                    if (job.status === 'completed' && job.export_files && job.export_files.length > 0) {
+                        downloadBtn.style.display = 'block';
+                    } else {
+                        downloadBtn.style.display = 'none';
+                    }
+                    
+                    new bootstrap.Modal(document.getElementById('jobModal')).show();
+                    
+                } catch (error) {
+                    this.showNotification('Failed to load job details', 'danger');
+                }
+            }
+
+            getStatusBadgeClass(status) {
+                switch (status) {
+                    case 'completed': return 'bg-success';
+                    case 'failed': return 'bg-danger';
+                    case 'running': return 'bg-warning';
+                    case 'pending': return 'bg-secondary';
+                    default: return 'bg-secondary';
+                }
+            }
+
+            showNotification(message, type) {
+                // Simple notification - could be enhanced with a proper notification library
+                const alert = document.createElement('div');
+                alert.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+                alert.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+                alert.innerHTML = `
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                document.body.appendChild(alert);
+                
+                setTimeout(() => {
+                    if (alert.parentNode) {
+                        alert.parentNode.removeChild(alert);
+                    }
+                }, 5000);
+            }
+        }
+
+        // Initialize dashboard
+        const dashboard = new Dashboard();
+    </script>
+</body>
+</html>

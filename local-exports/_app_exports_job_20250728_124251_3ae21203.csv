@@ -1,0 +1,2 @@
+name,description,brand,model,sku,price_amount,price_currency,price_original_text,category,subcategory,availability,stock_quantity,source_url,extraction_timestamp,confidence_score,features,tags,images,videos
+Sample Product from ,Sample product data (scraping failed),Unknown,N/A,SAMPLE-5214f770,19.99,EUR,"€19,99",other,Unknown,unknown,0,https://www.mijnijzerwaren.nl/,2025-07-28T12:42:51.998238,0.5,,sample,,
